@@ -51,8 +51,11 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
 - **`firmware/`、`stock-firmware.sha256`、任何 ADSP/DSP/modem 二进制或
   `persist` 校准**：均不提交。固件由本地 `requireFile` 归档或运行时从手机
   只读分区提供；哈希清单等最终固件集合确定后再生成。
-- **`audio/`**：本分支不创建/修改 `devices/pagani/audio/`，避免与
-  `wip/pagani-audio` 冲突；topology/UCM 由 audio 工作线负责。
+- **`audio/`**：已包含离线 draft，见 `devices/pagani/audio/README.md` 与
+  `devices/pagani/audio/topology/OnePlus-Pagani.m4`；UCM2 在
+  `services/audio/ucm/ucm2/Qualcomm/sm8750/OnePlus-Pagani/`。m4+alsatplg
+  离线构建通过，但缺 `adsprpcd audiopd`、Type-C 事件链、SD0/SD1/16-bit/TFA
+  调音验证，未实机。
 - **`rootfs/`、`boot/build-boot.sh`、`packaging/`**：这是 NixOS 接线工作，
   不在 Phonewave Arch 设备目录里复制；见 `docs/knowledge/phonewave-wiring.md`。
 - **`[boot]`（Phonewave boot 更新）**：未写。`image/boot-list` 需要 `[boot]`
