@@ -1,0 +1,28 @@
+# OnePlus 13T (PKX110 / project 24821), SoC SM8750 ("sun").
+# Draft: hardware facts only; every value is traced in README.md.
+codename = "pagani"
+model = "OnePlus 13T"
+chassis = "handset"
+soc = "sm8750"
+dtb = "qcom/sm8750-oneplus-pagani.dtb"
+
+[display]
+# AA594-P-7-A0020, 1216x2640, 30bpp, DSI0 4-lane DSC 1.2 command mode.
+# The mainline panel driver exposes one fixed 120 Hz mode; other stock
+# dfps modes are not verified on Linux and are left out rather than guessed.
+panel = "panel,aa594-p-7-a0020-dsc"
+resolution = [1216, 2640]
+refresh_hz = [120]
+
+[touch]
+# Synaptics S3910 / TouchComm on SPI4 (QUPv3 SE4).
+controller = "syna,s3910"
+
+[haptics]
+# PMIH0108 HAP530 LRA; the mainline qcom-spmi-haptics input device name.
+actuator = "PMIH0108 HAP530 LRA"
+input_name = "qcom-spmi-haptics"
+
+# No [rtc] section: no pagani RTC property has been verified as a fact yet.
+# No [boot] section: NixOS boots from the ESP via systemd-boot; Phonewave
+# boot-image updates (running/bootloader) are not wired or verified.
