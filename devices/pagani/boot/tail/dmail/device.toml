@@ -1,6 +1,6 @@
 # OnePlus 13T (pagani), SM8750 IPA v5.5 (qcom,sm8750-ipa -> ipa_data_v5_5).
-# Draft: derived from the mainline kernel IPA data table, not yet verified on
-# pagani hardware. No [ims] section until the stock build identity is checked.
+# Draft: data path derived from the mainline kernel IPA data table; IMS identity
+# from the stock 2.400 ODM build.default.prop. Not yet verified on hardware.
 #
 # dmail's DPM_OPEN_PORT rx/tx correspond to the kernel IPA modem endpoints:
 #   rx = AP_MODEM_TX (IPA -> modem) = 2
@@ -12,3 +12,13 @@ qmap = "v5"
 dl_datagrams = 16
 dl_datagram_size = 8192
 mtu_max = 1492
+
+# Stock 2.400 ODM build.default.prop (`parts-extract/odm/etc/24821/`):
+# ro.product.manufacturer=OnePlus, ro.product.model=PKX110,
+# ro.build.id=AP3A.240617.008, fingerprint release=16 (Android 16 / SDK 36).
+[ims]
+manufacturer = "OnePlus"
+model = "PKX110"
+build = "AP3A.240617.008"
+release = "16"
+sdk = "36"
