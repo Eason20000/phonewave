@@ -4,16 +4,15 @@ dnl ADSP, in the stock OPLUS AudioReach chain:
 dnl
 dnl   Mixer -> [LOG] -> [MFC] -> [SAL] -> [TFADSP_RX] -> [NLC] -> [I2S_SINK]
 dnl                                           ^ control link
-dnl        [I2S_SOURCE] -> [TFADSP_TX]
+dnl        [I2S_SOURCE] -> [LOG] -> [SENSE] -> [TFADSP_TX]
 dnl
 dnl The playback chain and the sense path are two sub-graphs in the same
 dnl playback backend graph. The amplifiers send their current/voltage sense
 dnl back on the other I2S data line; the sense module and the TFADSP TX module
 dnl feed the TFADSP RX module over its control link. SENSE is a module built
 dnl into the stock ADSP firmware (no AMDB registration) whose calibration is
-dnl passed as its widget configuration. SAL is the stock limiter/volume
-dnl control module; the kernel sets its runtime output width and enables its
-dnl limiter, and its extra ACDB calibration is attached as widget configuration.
+dnl passed as its widget configuration. SAL is the stock limiter module; the
+dnl kernel sets its runtime output width and enables its limiter.
 dnl
 dnl The phone's topology defines, before DEVICE_SG_ADD:
 dnl   TFADSP_RX_ID, TFADSP_TX_ID, TFADSP_POST_ID, TFADSP_SENSE_ID
@@ -22,8 +21,7 @@ dnl   TFADSP_SAL_ID, TFADSP_SAL_IID
 dnl   TFADSP_LINK_IID, TFADSP_LINK_INTENT
 dnl   TFADSP_SENSE_SD_LINE
 dnl   TFADSP_RX_AMDB, TFADSP_TX_AMDB, TFADSP_POST_AMDB
-dnl   TFADSP_RX_CFG, TFADSP_TX_CFG, TFADSP_POST_CFG, TFADSP_SENSE_CFG,
-dnl   TFADSP_SAL_CFG
+dnl   TFADSP_RX_CFG, TFADSP_TX_CFG, TFADSP_POST_CFG, TFADSP_SENSE_CFG
 dnl       the module configurations (services/audio/voicegen/acdbcal.py
 dnl       makes them from the stock ACDB)
 dnl It adds the RX module's parameter control, "TFA DSP RX Params"
@@ -65,7 +63,8 @@ define(`LOG_MODULE_IID', eval(MOD_IID_START)) dnl
 define(`MFC_MODULE_IID', eval(MOD_IID_START + 1)) dnl
 define(`SAL_MODULE_IID', TFADSP_SAL_IID) dnl
 define(`I2S_MODULE_IID', eval(MOD_IID_START + 2)) dnl
-define(`I2S_TX_MODULE_IID', eval(MOD_IID_START + 3)) dnl
+define(`LOG_TX_MODULE_IID', eval(MOD_IID_START + 3)) dnl
+define(`I2S_TX_MODULE_IID', eval(MOD_IID_START + 4)) dnl
 ifdef(`TFADSP_SENSE_SG_OFFSET', , `define(`TFADSP_SENSE_SG_OFFSET', `4')')dnl
 define(`SG_INDEX', 1) dnl
 define(`CONTAINER_INDEX', 1) dnl
@@ -252,7 +251,7 @@ SectionVendorTuples."NAME_PREFIX.i2s_tx1_tuples" {
                 AR_TKN_U32_MODULE_SRC_OP_PORT_ID "1"
                 AR_TKN_U32_MODULE_DST_IN_PORT_ID "2"
                 AR_TKN_U32_MODULE_SRC_INSTANCE_ID STR(I2S_TX_MODULE_IID)
-                AR_TKN_U32_MODULE_DST_INSTANCE_ID STR(TFADSP_TX_IID)
+                AR_TKN_U32_MODULE_DST_INSTANCE_ID STR(LOG_TX_MODULE_IID)
                 AR_TKN_U32_MODULE_HW_IF_TYPE STR(DEVICE_INTF_TYPE)
                 AR_TKN_U32_MODULE_HW_IF_IDX STR(DEVICE_INTF_INDEX)
                 AR_TKN_U32_MODULE_FMT_DATA STR(DEVICE_DATA_FORMAT)
@@ -276,6 +275,10 @@ SectionWidget."NAME_PREFIX.i2s_tx1" {
         ]
 }
 
+
+AR_MODULE_LOG(2, 2, 2, LOG_TX_MODULE_IID, 1, 1, 1, 2, 0x00001586, 0x00000e07, 0, TFADSP_SENSE_IID)
+AR_MODULE_GENERIC_CFG(MOD_INDEX, tfadsp_sense, 2, 2,
+	TFADSP_SENSE_ID, TFADSP_SENSE_IID, 1, 1, 1, 2, TFADSP_TX_IID, TFADSP_SENSE_CFG)
 
 SectionVendorTuples."NAME_PREFIX.tfadsp_tx1_tuples" {
         tokens "audioreach_tokens"
@@ -325,6 +328,8 @@ SectionGraph."NAME_PREFIX.1 MIXER_PREFIX Graph" {
                 "NAME_PREFIX.tfadsp_post1, , NAME_PREFIX.tfadsp_rx1"
                 "NAME_PREFIX.i2s_rx1, , NAME_PREFIX.tfadsp_post1"
                 "DEVICE_NAME MI2S Playback, , NAME_PREFIX.i2s_rx1"
-                "NAME_PREFIX.tfadsp_tx1, , NAME_PREFIX.i2s_tx1"
+                "NAME_PREFIX.tfadsp_tx1, , NAME_PREFIX.tfadsp_sense1"
+                "NAME_PREFIX.tfadsp_sense1, , NAME_PREFIX.logger2"
+                "NAME_PREFIX.logger2, , NAME_PREFIX.i2s_tx1"
         ]
 }
