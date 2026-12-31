@@ -14,8 +14,10 @@
 #          backend_conf.xml has MI2S-LPAIF-RX-SECONDARY at 48 kHz, 2 ch,
 #          32-bit and loads tfa98xx.cnt with speaker protection and I/V
 #          feedback; this topology deliberately follows the mainline 16-bit
-#          path instead. With no speaker protection the stream gain is
-#          capped at 4096 (-6 dB), as in Nothing-Phone-2's TFA9873 topology.
+#          path instead. The stream gain follows the 0 dB = 8192 scale;
+#          the topology allows full scale for usability on pagani, while the
+#          UCM starts at -6 dB (4096) because the mainline driver has no
+#          speaker protection or TFA gain control.
 #          Which secondary MI2S data line reaches the amplifiers is not
 #          confirmed (SD0 gpio122 inferred, SD1 gpio124 used by dodge/erhai
 #          references): default SD1, override with
@@ -42,8 +44,9 @@ ifdef(`SPEAKER_SD_LINE', , `define(`SPEAKER_SD_LINE', `SD_LINE_IDX_I2S_SD1')')dn
 dnl
 dnl ---- streams ----------------------------------------------------------
 dnl
-dnl TFA987x has no speaker protection: cap the ADSP stream gain at -6 dB.
-define(`VOL_CTRL_MAX', `4096')dnl
+dnl TFA987x has no speaker protection; allow full-scale ADSP gain so the
+dnl UCM/PipeWire software volume can reach a usable range on pagani.
+define(`VOL_CTRL_MAX', `8192')dnl
 STREAM_SG_PCM_ADD(audioreach/subgraph-stream-vol-playback-capped.m4, FRONTEND_DAI_MULTIMEDIA1,
 	`S16_LE', 48000, 48000, 2, 2,
 	0x00004001, 0x00004001, 0x00006001, `110000')
