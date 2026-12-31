@@ -328,9 +328,16 @@ def main():
     other = {"_a": "_b", "_b": "_a"}.get(booted)
     # The stock system may live in the other slot than the one Linux booted
     # from: a phone installed on the active slot, with Android kept in the other.
-    if not (stage(folder, booted)
-            or (other and stage(folder, other,
-                                f" (the other slot: vendor{booted} has none)"))):
+    # An EFI/UEFI boot may carry no androidboot.slot_suffix at all (the
+    # bootloader only sets it for Android): then try both slots.
+    candidates = [slot for slot in (booted, other) if slot is not None] or ["_a", "_b"]
+    staged = False
+    for slot in candidates:
+        note = "" if slot == booted else f" (slot {slot})"
+        if stage(folder, slot, note):
+            staged = True
+            break
+    if not staged:
         sys.exit(f"stock-sensors: no vendor with etc/sensors/config in super (slot{booted or ' unknown'})")
     wait_for_node(dsp)
 
