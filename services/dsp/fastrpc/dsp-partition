@@ -24,7 +24,14 @@ esac
 mkdir -p "$dir"
 found=0
 err=
-for label in ${slot:+dsp$slot} ${alt:+dsp$alt} dsp; do
+if [ -n "$slot" ]; then
+	labels="${slot:+dsp$slot} ${alt:+dsp$alt} dsp"
+else
+	# A UEFI boot (such as NixOS systemd-boot) may have no Android
+	# slot_suffix in the kernel command line; try both stock slots.
+	labels="dsp_a dsp_b dsp"
+fi
+for label in $labels; do
 	part=/dev/disk/by-partlabel/$label
 	[ -e "$part" ] || continue
 	found=1
