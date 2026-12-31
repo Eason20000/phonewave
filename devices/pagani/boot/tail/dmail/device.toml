@@ -1,0 +1,14 @@
+# OnePlus 13T (pagani), SM8750 IPA v5.5 (qcom,sm8750-ipa -> ipa_data_v5_5).
+# Draft: derived from the mainline kernel IPA data table, not yet verified on
+# pagani hardware. No [ims] section until the stock build identity is checked.
+#
+# dmail's DPM_OPEN_PORT rx/tx correspond to the kernel IPA modem endpoints:
+#   rx = AP_MODEM_TX (IPA -> modem) = 2
+#   tx = AP_MODEM_RX (modem -> IPA) = 24
+[data]
+ipa_netdev = "rmnet_ipa0"
+dpm = { ep_type = "embedded", iface = 1, rx = 2, tx = 24 }
+qmap = "v5"
+dl_datagrams = 16
+dl_datagram_size = 8192
+mtu_max = 1492

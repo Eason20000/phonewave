@@ -22,6 +22,7 @@ staging 脚本属于后续 `phonewave-nix` / `nixos-hardware:pagani` 接线层�
 | `device.toml` `[haptics]` | `actuator = "PMIH0108 HAP530 LRA"`、`input_name = "qcom-spmi-haptics"` | **stock 确认**（PMIH0108 HAP530、vmax 1260 mV / LRA 5882 us）与 **实机确认**（主线 haptics 可用）；`qcom-spmi-haptics` input 名来自 `drivers/input/misc/qcom-spmi-haptics.c:1276`；DTS `compatible = "qcom,pmih0108-haptics", "qcom,spmi-haptics"` | draft；未验证 phonewave `hapticd` 配置 |
 | `boot/tail/stock-firmware.conf` | stock 固件分区、release、target、required | release `Pakala.LA.1.0.r1-01218-STD.PROD-1` 来自 **stock 确认**的 `$STOCK/modem.img ::/verinfo/ver_info.txt` 的 `common`（同 `provenance/cellular.md`）；`modem = MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1`；`partition=modem`、`fstype=vfat`、`folder=image` 沿用 stock `modem.img` 布局；`target=qcom/sm8750/oneplus/pagani` 与 DTS 的 ADSP/GPU/MPSS/IPA `firmware-name` 前缀一致 | draft；未在 Phonewave 上挂载/核对；未加入 `stock-firmware.sha256` |
 | `boot/tail/phone.conf` | Phonewave 能力开关格式（`KEY=VALUE`，由 `image/rootfs/usr/lib/systemd/system-generators/phonewave-tail` 解析，规则在服务包的 `tail-units`） | **draft**：当前全部为注释，故意不启用任何服务：`sensors=adsp`、`audio-pd=adsp`、`modem=dmail` 均待对应服务实机验证后再放开；TEE/secure-storage/gatekeeper/keymint、ufs-boot-lpm、runtime-pm-auto 未验证，未写入 | draft；改为启用前必须确认对应 unit 已打包且实机可用 |
+| `boot/tail/dmail/device.toml` | `[data]`：`rmnet_ipa0`、embedded DPM iface 1、rx 2 / tx 24、qmap v5、dl_datagrams 16、dl_datagram_size 8192、mtu_max 1492 | **主线代码确认**（数据段结构）：`sm8750.dtsi` 的 `qcom,sm8750-ipa`/`qcom,sm8550-ipa` 匹配 `ipa_match` 的 `ipa_data_v5_5`；`ipa_data-v5.5.c` 的 `IPA_ENDPOINT_AP_MODEM_TX.endpoint_id=2`、`IPA_ENDPOINT_AP_MODEM_RX.endpoint_id=24`；qmap/聚合/DPM 字段按上游 Phonewave 设备文件模板，`[ims]` 未写（stock build 身份未核对） | draft；未实机验证，rmnet/QMAP 行为需实机确认 |
 | `boot/tail/hexagonrpcd/socinfo/hw_platform` | `MTP` | **stock 确认**：`$STOCK/parts-extract/odm/etc/sensor/config/pakala_mtp_*.json` 的 `config.hw_platform` 含 MTP；OnePlusOSS `pagani-24821-sun-overlay.dts`（`Sun MTP,pagani`）与 `sun-mtp-v8-overlay.dts` 平台 8=MTP | draft；实机可对照 `/sys/devices/soc0/hw_platform` |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype` | `Unknown` | **上游/参考**：Phonewave `devices/barbet/boot/tail/hexagonrpcd/socinfo/platform_subtype`、`devices/vili`；未在 pagani 验证 | draft；实机核对 |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype_id` | `0` | **上游/参考**：同上；dodge `sensors/prepare-root` 用 `platform_subtype=0` | draft；实机核对 |
@@ -45,9 +46,10 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
 - **`hexagonrpcd/socinfo/soc_id`、`revision`**：未放。运行时由 `stock-sensors`
   从 `/sys/devices/soc0/{soc_id,revision}` 读取，不写死；stock JSON 预期
   `soc_id=618`、`revision=1.0`，实机必须核对。
-- **`dmail/device.toml`**：未放。pagani 的 IPA data endpoint/QMAP、rmnet
-  interface、IMS 身份尚未验证，不能照搬 nx809j/dodge；cellular 分支接入时
-  再按 pagani IPA v5.5 行为填写。
+- **`dmail/device.toml` `[ims]`**：未写。pagani 的 stock build/IMEI 身份尚未
+  核对，先从无 IMS 的数据/SMS 路径开始；实机验证后再按 stock build.prop 补
+  `manufacturer`/`model`/`build`/`release`/`sdk`。`[data]` 的 IPA 2/24 来自
+  主线 `ipa_data-v5_5`，仍需实机验证 `rmnet_ipa0`/QMAP 行为。
 - **`firmware/`、`stock-firmware.sha256`、任何 ADSP/DSP/modem 二进制或
   `persist` 校准**：均不提交。固件由本地 `requireFile` 归档或运行时从手机
   只读分区提供；哈希清单等最终固件集合确定后再生成。
@@ -108,9 +110,9 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
    `/dev/ssc_interactive` 显示反馈；验证后启用 `sensors=adsp`。
 4. Audio：audio 工作线补齐 topology/UCM 后，启用 `audio-pd=adsp` 并验证
    `OnePlus-Pagani` 声卡；不要在本文件伪造音频可用。
-5. Cellular：按实机 IPA endpoint/QMI 写 `dmail/device.toml`，先只读 EFS 副本
-   验证 `rmtfs`/`tqftpserv`，再启用 `modem=dmail`；不得写真实分区、停止或
-   解绑 MPSS。
+5. Cellular：`dmail/device.toml` 已按主线 IPA 数据写好 data draft；先只读 EFS
+   副本验证 `rmtfs`/`tqftpserv` 与 dmail data/SMS 路径，确认后再启用
+   `modem=dmail` 并补 `[ims]`；不得写真实分区、停止或解绑 MPSS。
 6. Bluetooth：先确认 `brhbtfw20.mbn` 是 ELF 还是 TLV 并提取 stock 固件，之后
    用通用 `radio-addr` 处理地址；不要把 BD address 写进 `device.toml` 或
    nix-config。
