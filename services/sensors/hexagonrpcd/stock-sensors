@@ -330,7 +330,7 @@ def main():
     # from: a phone installed on the active slot, with Android kept in the other.
     # An EFI/UEFI boot may carry no androidboot.slot_suffix at all (the
     # bootloader only sets it for Android): then try both slots.
-    candidates = [slot for slot in (booted, other) if slot is not None] or ["_a", "_b"]
+    candidates = [slot for slot in (booted, other) if slot] or ["_a", "_b"]
     staged = False
     for slot in candidates:
         note = "" if slot == booted else f" (slot {slot})"
