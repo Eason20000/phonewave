@@ -22,7 +22,7 @@ staging 脚本属于后续 NixOS/host 接线层，不放在这里，也不应照
 | `device.toml` `[haptics]` | `actuator = "PMIH0108 HAP530 LRA"`、`input_name = "qcom-spmi-haptics"` | **stock 确认**（PMIH0108 HAP530、vmax 1260 mV / LRA 5882 us）与 **实机确认**（主线 haptics 可用）；`qcom-spmi-haptics` input 名来自 `drivers/input/misc/qcom-spmi-haptics.c:1276`；DTS `compatible = "qcom,pmih0108-haptics", "qcom,spmi-haptics"` | draft；未验证 phonewave `hapticd` 配置 |
 | `boot/tail/stock-firmware.conf` | stock 固件分区、release、target、required | release `Pakala.LA.1.0.r1-01218-STD.PROD-1` 来自 **stock 确认**的 stock 2.400 `modem.img` 的 `verinfo/ver_info.txt` 的 `common`；`modem = MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1`；`partition=modem`、`fstype=vfat`、`folder=image` 沿用 stock `modem.img` 布局；`target=qcom/sm8750/oneplus/pagani` 与 DTS 的 ADSP/GPU/MPSS/IPA `firmware-name` 前缀一致 | draft；未在 Phonewave 上挂载/核对；未加入 `stock-firmware.sha256` |
 | `boot/tail/phone.conf` | Phonewave 能力开关格式（`KEY=VALUE`，由 `image/rootfs/usr/lib/systemd/system-generators/phonewave-tail` 解析，规则在服务包的 `tail-units`） | **draft**：当前全部为注释，故意不启用任何服务：`sensors=adsp`、`audio-pd=adsp`、`modem=dmail` 均待对应服务实机验证后再放开；TEE/secure-storage/gatekeeper/keymint、ufs-boot-lpm、runtime-pm-auto 未验证，未写入 | draft；改为启用前必须确认对应 unit 已打包且实机可用 |
-| `boot/tail/dmail/device.toml` | `[data]`：`rmnet_ipa0`、embedded DPM iface 1、rx 2 / tx 24、qmap v5、dl_datagrams 16、dl_datagram_size 8192、mtu_max 1492；`[ims]`：OnePlus / PKX110 / AP3A.240617.008 / release 16 / sdk 36 | **主线代码确认**（数据段结构）：`sm8750.dtsi` 的 `qcom,sm8750-ipa`/`qcom,sm8550-ipa` 匹配 `ipa_match` 的 `ipa_data_v5_5`；`ipa_data-v5.5.c` 的 `IPA_ENDPOINT_AP_MODEM_TX.endpoint_id=2`、`IPA_ENDPOINT_AP_MODEM_RX.endpoint_id=24`；qmap/聚合/DPM 字段按上游 Phonewave 设备文件模板；`[ims]` 来自 stock 2.400 ODM build properties（`ro.product.manufacturer`、`ro.product.model`、`ro.build.id`、fingerprint `:16/`，Android 16 SDK 36） | draft；data 已在 gen32 验证（APN ctnet/HTTPS）；`[ims]`/VoLTE 未实机验证 |
+| `boot/tail/dmail/device.toml` | `[data]`：`rmnet_ipa0`、embedded DPM iface 1、rx 2 / tx 24、qmap v5、dl_datagrams 16、dl_datagram_size 8192、mtu_max 1492；`[ims]`：已注释禁用（记录 stock 2.400 ODM 身份 OnePlus / PKX110 / AP3A.240617.008 / release 16 / sdk 36） | **主线代码确认**（数据段结构）：`sm8750.dtsi` 的 `qcom,sm8750-ipa`/`qcom,sm8550-ipa` 匹配 `ipa_match` 的 `ipa_data_v5_5`；`ipa_data-v5.5.c` 的 `IPA_ENDPOINT_AP_MODEM_TX.endpoint_id=2`、`IPA_ENDPOINT_AP_MODEM_RX.endpoint_id=24`；qmap/聚合/DPM 字段按上游 Phonewave 设备文件模板；`[ims]` 身份来自 stock 2.400 ODM build properties（`ro.product.manufacturer`、`ro.product.model`、`ro.build.id`、fingerprint `:16/`，Android 16 SDK 36），因手写同步/IMSA 失败暂禁用 | draft；data 已在 gen32/gen33 验证（APN ctnet/HTTPS）；`[ims]`/VoLTE 暂跳过 |
 | `boot/tail/hexagonrpcd/socinfo/hw_platform` | `MTP` | **stock 确认**：stock 2.400 ODM sensor config（`pakala_mtp_*.json`）的 `config.hw_platform` 含 MTP；OnePlusOSS `pagani-24821-sun-overlay.dts`（`Sun MTP,pagani`）与 `sun-mtp-v8-overlay.dts` 平台 8=MTP | draft；实机可对照 `/sys/devices/soc0/hw_platform` |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype` | `Unknown` | **上游/参考**：Phonewave `devices/barbet/boot/tail/hexagonrpcd/socinfo/platform_subtype`、`devices/vili`；未在 pagani 验证 | draft；实机核对 |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype_id` | `0` | **上游/参考**：同上；dodge `sensors/prepare-root` 用 `platform_subtype=0` | draft；实机核对 |
@@ -47,10 +47,11 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
   从 `/sys/devices/soc0/{soc_id,revision}` 读取，不写死；stock JSON 预期
   `soc_id=618`、`revision=1.0`，实机必须核对。
 - **`dmail/device.toml` `[ims]` 验证**：stock 身份已从 2.400 ODM
-  `build.default.prop` 写入（OnePlus/PKX110/AP3A.240617.008/release 16/sdk 36）；
-  尚未在 pagani 上实测 VoLTE/IMSA 注册，若 carrier/firmware 行为异常再回退/修正。
-  `[data]` 的 IPA 2/24 来自主线 `ipa_data-v5_5`，已在 gen32 验证 APN
-  `ctnet`/rmnet/HTTPS。
+  build properties 记录（OnePlus/PKX110/AP3A.240617.008/release 16/sdk 36），
+  但 gen33 实测 VoLTE 握手 `Network is unreachable` 且 kernel 伴随 IPA
+  `unexpected tagged packet from endpoint 2`，暂以注释禁用，先保证 data/SMS
+  稳定；后续单独诊断 `rmnet_ims0`/IMSA 后再启用。`[data]` 的 IPA 2/24 来自主线
+  `ipa_data-v5_5`，已在 gen32/gen33 验证 APN `ctnet`/rmnet/HTTPS。
 - **`firmware/`、`stock-firmware.sha256`、任何 ADSP/DSP/modem 二进制或
   `persist` 校准**：均不提交。固件由本地 `requireFile` 归档或运行时从手机
   只读分区提供；哈希清单等最终固件集合确定后再生成。

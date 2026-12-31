@@ -13,12 +13,14 @@ dl_datagrams = 16
 dl_datagram_size = 8192
 mtu_max = 1492
 
-# Stock 2.400 ODM build properties:
-# ro.product.manufacturer=OnePlus, ro.product.model=PKX110,
-# ro.build.id=AP3A.240617.008, fingerprint release=16 (Android 16 / SDK 36).
-[ims]
-manufacturer = "OnePlus"
-model = "PKX110"
-build = "AP3A.240617.008"
-release = "16"
-sdk = "36"
+# VoLTE/IMSA identity from stock 2.400 ODM build properties:
+# manufacturer=OnePlus, model=PKX110, build=AP3A.240617.008,
+# release=16 (Android 16 / SDK 36). Disabled until the IMS link-local
+# handshake / IPA tagged-packet issue is debugged; data and SMS use the
+# stable [data] path above.
+# [ims]
+# manufacturer = "OnePlus"
+# model = "PKX110"
+# build = "AP3A.240617.008"
+# release = "16"
+# sdk = "36"
