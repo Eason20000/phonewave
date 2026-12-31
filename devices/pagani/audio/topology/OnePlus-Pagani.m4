@@ -17,10 +17,10 @@
 #          the TFA current-sense path I2S_SOURCE (SD0) -> LOG -> SENSE ->
 #          TFADSP_TX feeding TFADSP_RX over its control link. The three
 #          vendor DSP modules and the ACDB calibration are provided by the
-#          firmware/data packaging (not in git). The stream gain stays
-#          capped at 4096 (-6 dB) until the protection graph is validated,
-#          as in Nothing-Phone-2's TFA9873 topology. SD1 (gpio124) is the
-#          playback line confirmed by real speaker output; SD0 (gpio122) is
+#          firmware/data packaging (not in git). With the protection graph
+#          hardware-validated, the stream gain cap is raised to stock's
+#          8192 (0 dB); the UCM still starts it at 4096 (-6 dB). SD1 (gpio124)
+#          is the playback line confirmed by real speaker output; SD0 (gpio122) is
 #          the TFA DATAOUT/sense line.
 #   hw,1 = MultiMedia2 playback (stereo, 48 kHz) -> RX_CODEC_DMA_RX_0, the
 #          WCD939x HPH outputs on the USB-C headset (DTS "WCD Playback").
@@ -83,8 +83,9 @@ define(`TFADSP_POST_AMDB', `0x00000044,0x0100101e,0x00000000,0x00000000,
 dnl
 dnl ---- streams ----------------------------------------------------------
 dnl
-dnl TFA987x has no speaker protection: cap the ADSP stream gain at -6 dB.
-define(`VOL_CTRL_MAX', `4096')dnl
+dnl Stock protection graph validated: cap speaker stream gain at stock's
+dnl unity (8192 = 0 dB). UCM starts the control at 4096.
+define(`VOL_CTRL_MAX', `8192')dnl
 STREAM_SG_PCM_ADD(audioreach/subgraph-stream-vol-playback-capped.m4, FRONTEND_DAI_MULTIMEDIA1,
 	`S16_LE', 48000, 48000, 2, 2,
 	0x00004001, 0x00004001, 0x00006001, `110000')
