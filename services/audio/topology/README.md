@@ -14,6 +14,7 @@ with what Phonewave's phones added:
 | `module_tdm.m4`, `module_generic.m4`, `subgraph-device-tdm-playback-sal.m4` | TDM endpoints, a generic module, and the SAL, MFC, log and TDM sink speaker graph |
 | `module_mfc.m4` `AR_MODULE_MFC_STEREO_TO_8` | Stereo upmixed to eight slots (token 277) |
 | `subgraph-device-i2s-tfadsp-playback.m4` | An I2S speaker graph with NXP's TFA DSP speaker protection: the RX module, a post-processing module and the sense path into the TX module, with their control link, AMDB registration, configuration and the RX module's parameter control |
+| `subgraph-device-i2s-tfadsp-stock-playback.m4` | The stock OPLUS TFA speaker graph variant: MFC -> SAL -> TFADSP_RX -> NLC -> I2S_SINK plus I2S_SOURCE (sense line) -> LOG -> built-in SENSE module -> TFADSP_TX, with their configurations and control link |
 
 A phone keeps only its own topology file, under `devices/<codename>/audio/`,
 and its `boot/build-boot.sh` builds it:

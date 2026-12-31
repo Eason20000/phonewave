@@ -3,7 +3,7 @@
 definition of AudioReach topology words, for a topology whose module the
 kernel configures from the topology when its graph opens.
 
-Usage: acdbcal.py ACDB NAME SUBGRAPH IID [KEY=VALUE...]
+Usage: acdbcal.py ACDB NAME SUBGRAPH IID [KEY=VALUE...] [--omit=PID...]
 
 prints define(`NAME', `WORDS'), WORDS being the module's private data as the
 kernel reads it (include/uapi/sound/snd_ar_tokens.h, struct
@@ -12,7 +12,8 @@ SND_SOC_AR_TPLG_MODULE_CFG_TYPE and two reserved words, then the SET_CFG
 parameter list of instance IID, one entry per parameter ID, sorted. The
 parameters are those of every calibration entry of sub-graph SUBGRAPH whose
 keys the KEY=VALUE pairs all match, keyless entries included; a later entry
-replaces an earlier one's parameter.
+replaces an earlier one's parameter. --omit=PID leaves that parameter out (for
+example a runtime-provided parameter the kernel sets itself).
 
 The layout is that of the open AudioReach graph services' ACDB parser
 (acdb_parser.h, acdb_data_proc.c): chunks; per sub-graph, calibration key
@@ -23,7 +24,7 @@ import struct
 import sys
 
 MODULE_CFG = 0x01001006
-USAGE = 'usage: acdbcal.py ACDB NAME SUBGRAPH IID [KEY=VALUE...]'
+USAGE = 'usage: acdbcal.py ACDB NAME SUBGRAPH IID [KEY=VALUE...] [--omit=PID...]'
 
 
 class Acdb:
@@ -101,10 +102,16 @@ def main():
         sys.exit(USAGE)
     acdb, name, sg, iid = sys.argv[1], sys.argv[2], int(sys.argv[3], 0), int(sys.argv[4], 0)
     ckv = {}
+    omit = set()
     for kv in sys.argv[5:]:
+        if kv.startswith('--omit='):
+            omit.add(int(kv.split('=', 1)[1], 0))
+            continue
         k, _, v = kv.partition('=')
         ckv[int(k, 0)] = int(v, 0)
     params = Acdb(acdb).calibration(sg, iid, ckv)
+    for pid in omit:
+        params.pop(pid, None)
     if not params:
         sys.exit(f'{acdb}: no calibration of module {iid:#x} in sub-graph {sg:#x}')
     print(f"define(`{name}', `{words(iid, params)}')dnl")
