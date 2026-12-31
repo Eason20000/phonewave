@@ -10,8 +10,8 @@
 #          The two TFA9873 amplifiers (i2c_hub_4 0x34 slot 0, 0x35 slot 1)
 #          are driven by sound/soc/codecs/tfa987x.c with the stock
 #          tfa98xx.cnt container: 48 kHz, 2 x 32-bit TDM slots, stock boost
-#          and speaker/speakerR profile values. The stream stays S16_LE and
-#          the device MFC converts it to the 32-bit I2S slots, as in
+#          and speaker/speakerR profile values. The stream is S24_LE
+#          (stock HAL frontend), in 32-bit TDM slots, as in
 #          Motorola-Edge70.m4. The SPDIF/ADSP speaker graph follows stock's
 #          pagani graph: MFC -> SAL -> TFADSP_RX -> NLC -> I2S_SINK, with
 #          the TFA current-sense path I2S_SOURCE (SD0) -> LOG -> SENSE ->
@@ -87,7 +87,7 @@ dnl Stock protection graph validated: cap speaker stream gain at stock's
 dnl unity (8192 = 0 dB). UCM starts the control at 4096.
 define(`VOL_CTRL_MAX', `8192')dnl
 STREAM_SG_PCM_ADD(audioreach/subgraph-stream-vol-playback-capped.m4, FRONTEND_DAI_MULTIMEDIA1,
-	`S16_LE', 48000, 48000, 2, 2,
+	`S24_LE', 48000, 48000, 2, 2,
 	0x00004001, 0x00004001, 0x00006001, `110000')
 dnl WCD939x HPH has codec volume controls; keep the ADSP stream at unity max.
 define(`VOL_CTRL_MAX', `8192')dnl
@@ -104,12 +104,12 @@ dnl
 dnl ---- device back ends ------------------------------------------------
 dnl
 dnl Speakers: Secondary MI2S, LPAIF type, interface I2S_SECONDARY, stereo
-dnl S32_LE at 48 kHz with the MFC converting the S16_LE stream. The display
+dnl S24_LE at 48 kHz, fed by the S24_LE stream. The display
 dnl name "Secondary" makes the endpoint stream_name "Secondary MI2S Playback",
 dnl matching q6apmbedai's DAI. The stock TFA DSP chain and its SD0 sense path
 dnl are in subgraph-device-i2s-tfadsp-stock-playback.m4.
 DEVICE_SG_ADD(audioreach/subgraph-device-i2s-tfadsp-stock-playback.m4, `Secondary', SECONDARY_MI2S_RX,
-	`S32_LE', 48000, 48000, 2, 2,
+	`S24_LE', 48000, 48000, 2, 2,
 	LPAIF_INTF_TYPE_LPAIF, I2S_INTF_TYPE_SECONDARY, SPEAKER_SD_LINE, DATA_FORMAT_FIXED_POINT,
 	0x00004006, 0x00004006, 0x00006060, `SECONDARY_MI2S_RX')
 dnl Headphones: WCD939x HPH over RX_CODEC_DMA_RX_0.
