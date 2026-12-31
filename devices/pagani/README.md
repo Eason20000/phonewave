@@ -3,27 +3,27 @@
 **Offline draft / 离线草案，未实机验证，未合入上游，不含固件或私有校准。**
 本目录只放 pagani 的设备事实与 Phonewave 设备数据，目标路径是
 `devices/pagani/`。NixOS 打包、systemd unit、udev、D-Bus policy 和运行时
-staging 脚本属于后续 `phonewave-nix` / `nixos-hardware:pagani` 接线层，不放在
-这里，也不应照搬 Phonewave 的 Arch `pacman` / `rootfs/` 安装方式。
+staging 脚本属于后续 NixOS/host 接线层，不放在这里，也不应照搬 Phonewave
+的 Arch `pacman` / `rootfs/` 安装方式。
 
-来源等级遵循 pagani-flake `docs/knowledge/provenance.md`：**stock 确认** /
-**实机确认** / **上游/参考** / **推断/待验证**。stock 2.400 根目录简写为
-`$STOCK=/home/eason20000/Documents/pagani-flake-tmp/mainline-bringup-20261221/stock-2.400`。
+来源等级：**stock 确认** / **实机确认** / **上游/参考** / **推断/待验证**。
+本目录只描述设备事实与来源等级，不记录本地工作区路径；stock 2.400 的提取/
+哈希证据保留在外部 provenance 文档中。
 
 ## 当前文件与来源
 
 | 文件 | 内容 | 来源等级与依据 | 状态 |
 |---|---|---|---|
-| `device.toml` | `model = "OnePlus 13T"`、`chassis = "handset"`、`soc = "sm8750"`、`dtb = "qcom/sm8750-oneplus-pagani.dtb"` | **stock 确认** / 主线 DTS：`sm8750-oneplus-pagani.dts` 的 `model`、`compatible = "oneplus,pagani", "qcom,sm8750"`、`chassis-type = "handset"`；当前主线 DTB 名称见 `nix-config/hosts/ESN20-PAGANI/hardware.nix` | draft；未在 Phonewave 实机验证 |
+| `device.toml` | `model = "OnePlus 13T"`、`chassis = "handset"`、`soc = "sm8750"`、`dtb = "qcom/sm8750-oneplus-pagani.dtb"` | **stock 确认** / 主线 DTS：`sm8750-oneplus-pagani.dts` 的 `model`、`compatible = "oneplus,pagani", "qcom,sm8750"`、`chassis-type = "handset"`；当前主线 DTB 名称见 `hardware.deviceTree.name` | draft；未在 Phonewave 实机验证 |
 | `device.toml` `[display]` `panel = "panel,aa594-p-7-a0020-dsc"` | 面板 compatible 字符串 | **主线代码确认**：当前 `sm8750-oneplus-pagani.dts` 的 `display_panel` compatible 与 `panel-oneplus-pagani.c` 的 `of_device_id` 完全一致 | draft；`AA594-P-7-A0020` 型号和 1216×2640 为 **stock 确认**（`hardware.md`），与主线 DTS/驱动一致 |
 | `device.toml` `[display]` `resolution = [1216, 2640]` | 面板分辨率 | **stock 确认**：`hardware.md` 的 stock panel dtsi 1216×2640；主线 `panel-oneplus-pagani.c` `hdisplay/vdisplay` 同值 | draft |
 | `device.toml` `[display]` `refresh_hz = [120]` | 当前主线上报的固定刷新率 | **主线代码确认**：`panel-oneplus-pagani.c` 固定 mode 的 clock 按 120 Hz 计算；**stock dfps 其他档位未验证**，不猜测填入 | draft；后续按实测/驱动 mode 表更新 |
 | `device.toml` `[touch]` `controller = "syna,s3910"` | Synaptics S3910 / TouchComm on SPI4 | **stock 确认** + **实机确认**（NixOS unl0kr 触摸）：`sm8750-oneplus-pagani.dts` `touchscreen@0 compatible = "syna,s3910"`；`hardware.md` 触控章节 | draft；Phonewave 侧用户态/固件未验证 |
 | `device.toml` `[haptics]` | `actuator = "PMIH0108 HAP530 LRA"`、`input_name = "qcom-spmi-haptics"` | **stock 确认**（PMIH0108 HAP530、vmax 1260 mV / LRA 5882 us）与 **实机确认**（主线 haptics 可用）；`qcom-spmi-haptics` input 名来自 `drivers/input/misc/qcom-spmi-haptics.c:1276`；DTS `compatible = "qcom,pmih0108-haptics", "qcom,spmi-haptics"` | draft；未验证 phonewave `hapticd` 配置 |
-| `boot/tail/stock-firmware.conf` | stock 固件分区、release、target、required | release `Pakala.LA.1.0.r1-01218-STD.PROD-1` 来自 **stock 确认**的 `$STOCK/modem.img ::/verinfo/ver_info.txt` 的 `common`（同 `provenance/cellular.md`）；`modem = MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1`；`partition=modem`、`fstype=vfat`、`folder=image` 沿用 stock `modem.img` 布局；`target=qcom/sm8750/oneplus/pagani` 与 DTS 的 ADSP/GPU/MPSS/IPA `firmware-name` 前缀一致 | draft；未在 Phonewave 上挂载/核对；未加入 `stock-firmware.sha256` |
+| `boot/tail/stock-firmware.conf` | stock 固件分区、release、target、required | release `Pakala.LA.1.0.r1-01218-STD.PROD-1` 来自 **stock 确认**的 stock 2.400 `modem.img` 的 `verinfo/ver_info.txt` 的 `common`；`modem = MPSS.DE.7.0-02698-PAKALA_GEN_PACK-1`；`partition=modem`、`fstype=vfat`、`folder=image` 沿用 stock `modem.img` 布局；`target=qcom/sm8750/oneplus/pagani` 与 DTS 的 ADSP/GPU/MPSS/IPA `firmware-name` 前缀一致 | draft；未在 Phonewave 上挂载/核对；未加入 `stock-firmware.sha256` |
 | `boot/tail/phone.conf` | Phonewave 能力开关格式（`KEY=VALUE`，由 `image/rootfs/usr/lib/systemd/system-generators/phonewave-tail` 解析，规则在服务包的 `tail-units`） | **draft**：当前全部为注释，故意不启用任何服务：`sensors=adsp`、`audio-pd=adsp`、`modem=dmail` 均待对应服务实机验证后再放开；TEE/secure-storage/gatekeeper/keymint、ufs-boot-lpm、runtime-pm-auto 未验证，未写入 | draft；改为启用前必须确认对应 unit 已打包且实机可用 |
-| `boot/tail/dmail/device.toml` | `[data]`：`rmnet_ipa0`、embedded DPM iface 1、rx 2 / tx 24、qmap v5、dl_datagrams 16、dl_datagram_size 8192、mtu_max 1492；`[ims]`：OnePlus / PKX110 / AP3A.240617.008 / release 16 / sdk 36 | **主线代码确认**（数据段结构）：`sm8750.dtsi` 的 `qcom,sm8750-ipa`/`qcom,sm8550-ipa` 匹配 `ipa_match` 的 `ipa_data_v5_5`；`ipa_data-v5.5.c` 的 `IPA_ENDPOINT_AP_MODEM_TX.endpoint_id=2`、`IPA_ENDPOINT_AP_MODEM_RX.endpoint_id=24`；qmap/聚合/DPM 字段按上游 Phonewave 设备文件模板；`[ims]` 来自 stock 2.400 `parts-extract/odm/etc/24821/build.default.prop`（`ro.product.manufacturer`、`ro.product.model`、`ro.build.id`、fingerprint `:16/`，Android 16 SDK 36） | draft；data 已在 gen32 验证（APN ctnet/HTTPS）；`[ims]`/VoLTE 未实机验证 |
-| `boot/tail/hexagonrpcd/socinfo/hw_platform` | `MTP` | **stock 确认**：`$STOCK/parts-extract/odm/etc/sensor/config/pakala_mtp_*.json` 的 `config.hw_platform` 含 MTP；OnePlusOSS `pagani-24821-sun-overlay.dts`（`Sun MTP,pagani`）与 `sun-mtp-v8-overlay.dts` 平台 8=MTP | draft；实机可对照 `/sys/devices/soc0/hw_platform` |
+| `boot/tail/dmail/device.toml` | `[data]`：`rmnet_ipa0`、embedded DPM iface 1、rx 2 / tx 24、qmap v5、dl_datagrams 16、dl_datagram_size 8192、mtu_max 1492；`[ims]`：OnePlus / PKX110 / AP3A.240617.008 / release 16 / sdk 36 | **主线代码确认**（数据段结构）：`sm8750.dtsi` 的 `qcom,sm8750-ipa`/`qcom,sm8550-ipa` 匹配 `ipa_match` 的 `ipa_data_v5_5`；`ipa_data-v5.5.c` 的 `IPA_ENDPOINT_AP_MODEM_TX.endpoint_id=2`、`IPA_ENDPOINT_AP_MODEM_RX.endpoint_id=24`；qmap/聚合/DPM 字段按上游 Phonewave 设备文件模板；`[ims]` 来自 stock 2.400 ODM build properties（`ro.product.manufacturer`、`ro.product.model`、`ro.build.id`、fingerprint `:16/`，Android 16 SDK 36） | draft；data 已在 gen32 验证（APN ctnet/HTTPS）；`[ims]`/VoLTE 未实机验证 |
+| `boot/tail/hexagonrpcd/socinfo/hw_platform` | `MTP` | **stock 确认**：stock 2.400 ODM sensor config（`pakala_mtp_*.json`）的 `config.hw_platform` 含 MTP；OnePlusOSS `pagani-24821-sun-overlay.dts`（`Sun MTP,pagani`）与 `sun-mtp-v8-overlay.dts` 平台 8=MTP | draft；实机可对照 `/sys/devices/soc0/hw_platform` |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype` | `Unknown` | **上游/参考**：Phonewave `devices/barbet/boot/tail/hexagonrpcd/socinfo/platform_subtype`、`devices/vili`；未在 pagani 验证 | draft；实机核对 |
 | `boot/tail/hexagonrpcd/socinfo/platform_subtype_id` | `0` | **上游/参考**：同上；dodge `sensors/prepare-root` 用 `platform_subtype=0` | draft；实机核对 |
 | `boot/tail/hexagonrpcd/socinfo/platform_version` | `65536` | **上游/参考**：Phonewave barbet/vili 的 socinfo 模板 | draft；实机核对 |
@@ -84,8 +84,7 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
   `firmware/qcom/sm8750/oneplus/pagani/`，因此 `modem_pr/`、`adsps.jsn`、
   `adspua.jsn`、`battmgr.jsn` 等也会按同名可见；`modem_pr/` 供后续
   `tqftpserv` 使用。
-- **NixOS 不直接执行这个脚本**：NixOS 需要 `nixos-hardware:pagani` /
-  `phonewave-nix` 把同一目标路径映射为
+- **NixOS 不直接执行这个脚本**：NixOS 集成需要把同一目标路径映射为
   - initrd（早启动必需）：ADSP 全部 `.mdt/.bNN`、`adspr.jsn`/`adsps.jsn`/
     `adspua.jsn`/`battmgr.jsn`、GPU/ath12k、以及启用 cellular 时的
     `ipa_fws.mdt/.b00..b04`；
@@ -116,5 +115,5 @@ socinfo 文件和 `steinerd/top` 必须是**纯文本值**，不能加注释：`
    `modem=dmail` 并补 `[ims]`；不得写真实分区、停止或解绑 MPSS。
 6. Bluetooth：先确认 `brhbtfw20.mbn` 是 ELF 还是 TLV 并提取 stock 固件，之后
    用通用 `radio-addr` 处理地址；不要把 BD address 写进 `device.toml` 或
-   nix-config。
+   host 配置。
 7. TEE/PIN/KeyMint、UFS boot LPM、runtime PM：全部实测后再补 `phone.conf`。
