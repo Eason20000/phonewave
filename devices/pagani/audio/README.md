@@ -45,7 +45,7 @@ and `q6apm-lpass-dais.c`), so the PCM device number is the front-end DAI id
 
 | PCM | FE stream / DAI id | Direction | Back-end (DTS CPU DAI) | Topology format | UCM device |
 | --- | --- | --- | --- | --- | --- |
-| `hw,0` | `FRONTEND_DAI_MULTIMEDIA1` (0) | playback | `SECONDARY_MI2S_RX` (`Secondary MI2S Playback`) | `S16_LE`, 48 kHz, 2 ch, I2S secondary, data line SD1 by default | `Speaker` |
+| `hw,0` | `FRONTEND_DAI_MULTIMEDIA1` (0) | playback | `SECONDARY_MI2S_RX` (`Secondary MI2S Playback`) | stream `S16_LE` -> device `S32_LE` via MFC, 48 kHz, 2 ch, I2S secondary, data line SD1 by default | `Speaker` |
 | `hw,1` | `FRONTEND_DAI_MULTIMEDIA2` (1) | playback | `RX_CODEC_DMA_RX_0` (DTS link `WCD Playback`) | `S16_LE`, 48 kHz, 2 ch, codec DMA RX0 | `Headphones` |
 | `hw,2` | `FRONTEND_DAI_MULTIMEDIA3` (2) | capture | `TX_CODEC_DMA_TX_3` (DTS link `WCD Capture`) | `S16_LE`, 48 kHz, 1-2 ch, codec DMA TX3 | `Mic1`, `Headset` (split to mono ch 0, hardware is stereo) |
 | `hw,3` | none | — | no MultiMedia4 stream/back-end | — | — |
@@ -140,9 +140,9 @@ kept outside this repository).
 | Card `OnePlus-Pagani`, driver_name `sm8750`, tplg path `qcom/sm8750/OnePlus-Pagani-tplg.bin` | `sm8750-oneplus-pagani.dts:143-148`; `sound/soc/qcom/sc8280xp.c:816-852`; `sound/soc/qcom/common.c:183-194,249-319`; `sound/soc/qcom/qdsp6/topology.c:1860-1884` | driver/DTS confirmed; not run |
 | DTS links and DAI ids: `SECONDARY_MI2S_RX`, `RX_CODEC_DMA_RX_0`, `TX_CODEC_DMA_TX_3`, `VA_CODEC_DMA_TX_0`; `q6apmbedai` bclk on `dai@12` | `sm8750-oneplus-pagani.dts:143-229,1120-1129`; backend stream names `sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c:46-79,418,663-673`; PCM id rule `q6apm-dai-driver.c:1252`, `q6apm-lpass-dais.c:467-470` | DTS/driver confirmed; topology not run |
 | Topology subgraph/container/module instance IDs 0x4001..0x4009 and 0x6001..0x6091 | Phonewave allocation convention from `devices/erhai/audio/topology/OnePlus-Pad3-tdm.m4` and `devices/nx809j/audio/topology/Nubia-NX809J.m4`; uniqueness checked in generated conf | inferred allocation, not hardware value |
-| Speaker `S16_LE`, 48 kHz, 2 ch, two 16-bit slots | `sound/soc/codecs/tfa987x.c:114-123` (DAI formats/rates) and `206-218` (two-slot frame, one slot per amp); DT `nxp,tdm-slot` 0/1 at `sm8750-oneplus-pagani.dts:1096-1113` | mainline driver supported; unverified on hardware |
-| Stock speaker backend 48 kHz / 2 ch / 32-bit | stock 2.400 `backend_conf.xml:28-30` | stock confirmed; intentionally not used (mainline 16-bit path) |
-| Speaker stream gain cap 4096 (-6 dB), UCM initial 2048 (-12 dB) | Phonewave `devices/pong/audio/Nothing-Phone-2.m4` (TFA9873, no protection, cap 4096) and its UCM (`stream0 ... 2048`); `tfa987x.c` has no protection | reference + safety choice, not pagani stock |
+| Speaker front end `S16_LE`, device `S32_LE` via MFC, 48 kHz, 2 ch | `devices/roadstr/audio/Motorola-Edge70.m4` stream/device split; stock 2.400 `backend_conf.xml` MI2S-LPAIF-RX-SECONDARY 48000/2ch/32-bit | stock confirmed; MFC reference; unverified on hardware |
+| Speaker TFA9873 `firmware-name = "tfa98xx.cnt"`, profiles `speaker`/`speakerR`, slots 0/1, 2 x 32-bit TDM, boost/profile fields | stock 2.400 `odm/firmware/tfa98xx.cnt` sha256 `8574cf32...0a4e` device descriptors and profiles (decoded by `linux-perpetua` `tfa987x.c` container parser); DT `sm8750-oneplus-pagani.dts` | stock confirmed; loaded from local firmware, blob not in git; hardware verification pending |
+| Speaker stream gain cap 4096 (-6 dB), UCM initial 2048 (-12 dB) | Phonewave `devices/pong/audio/Nothing-Phone-2.m4` (TFA9873, no protection, cap 4096) and its UCM (`stream0 ... 2048`); amplifier has no ADSP speaker protection yet | reference + safety choice, not pagani stock |
 | Speaker I2S backend, interface secondary, `SD_LINE_IDX_I2S_SD1` default | `services/audio/topology/audioreach/subgraph-device-i2s-playback.m4`; TFA I2S reference `devices/pong/audio/Nothing-Phone-2.m4`; dodge/erhai lane 1 (gpio124) reference | **inferred/unverified**; SD0 (gpio122) is the alternative, selectable with `-D SPEAKER_SD_LINE=SD_LINE_IDX_I2S_SD0` |
 | TFA9873 reset/supply/I2C/slot topology nodes | `sm8750-oneplus-pagani.dts:1092-1114`; stock `dtbo-fdt0.dts:20632-20663` and `pagani-24821-audio-sun-overlay.dtsi:135-173`; `tfa987x.c` | stock/DTS confirmed (driver probe/revision unverified) |
 | WCD `RX_CODEC_DMA_RX_0` playback format `S16_LE` 48 kHz 2 ch | `devices/erhai/audio/topology/OnePlus-Pad3-tdm.m4:67-70`; `subgraph-device-codec-dma-playback.m4`; supported by `topology.c:1172-1193` and `lpass-rx-macro.c` | reference/mainline supported; not verified |
@@ -172,18 +172,18 @@ kept outside this repository).
    (gpio124, dodge/erhai reference); SD0 (gpio122) is the inferred
    alternative. Test both topology variants at low volume before changing
    anything else; do not assume the stock 32-bit graph's lane mapping.
-4. **16-bit vs stock 32-bit**: stock `MI2S-LPAIF-RX-SECONDARY` is 48 kHz,
+4. **32-bit stock backend**: stock `MI2S-LPAIF-RX-SECONDARY` is 48 kHz,
    2 ch, 32-bit (`backend_conf.xml`) and `tfa98xx.cnt` is 2x32-bit slot.
-   `tfa987x.c` hard-codes S16_LE, 48 kHz, two slots and one speaker slot.
-   If the amplifiers need 32-bit slots, extend the driver/topology (do not
-   fall back to vendor ACDB). Probe `dmesg` for `TFA9873 revision` (data
-   sheet/revision IDs in `tfa987x.c`) to confirm TFA9873 vs other TFA98xx.
-5. **No TFA `.cnt` tuning, speaker protection or I/V feedback**: the mainline
-   driver has no profile/volume kcontrols, no current/voltage sense, no
-   nonlinear protection, and ignores stock `tfa98xx.cnt`/ACDB (only external
-   reference values). Topology caps stream gain at -6 dB and
-   UCM starts at -12 dB; the speaker path is not expected to match stock
-   loudness. Keep bring-up test levels low and short.
+   The kernel `tfa987x` driver now loads the container (device + profile
+   bitfield lists, 32-bit TDM) and the topology converts the S16_LE stream
+   to S32_LE with an MFC. Verify `TFA9873 revision`, container load log and
+   actual audio on hardware; keep the SD0/SD1 check.
+5. **No ADSP speaker protection or I/V feedback yet**: the amplifier driver
+   now applies the stock `tfa98xx.cnt` device/profile settings and exposes
+   TDMSPKG as `Playback Volume`, but stock's SpeakerBoost/protection runs
+   on the ADSP (TFA DSP modules + ACDB) and is not present here. Topology
+   caps stream gain at -6 dB and UCM starts at -12 dB; keep bring-up test
+   levels low and short until the protection graph is evaluated.
 6. **TFA channel/slot ownership**: 0x34 = slot 0 (top), 0x35 = slot 1
    (bottom) from stock `tfa_channel`/container; left/right and physical
    speaker mapping need listening tests. `tfa987x` has no per-amp DAPM

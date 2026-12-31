@@ -8,18 +8,18 @@
 # Streams, in the kernel's PCM order (FRONTEND_DAI_MULTIMEDIA1..5 = 0..4):
 #   hw,0 = MultiMedia1 playback (stereo, 48 kHz) -> SECONDARY_MI2S_RX.
 #          The two TFA9873 amplifiers (i2c_hub_4 0x34 slot 0, 0x35 slot 1)
-#          are driven by sound/soc/codecs/tfa987x.c, which only does
-#          S16_LE, 48 kHz and two 16-bit slots ("Frame of two 16-bit slots;
-#          play the configured slot, sense nothing"). Stock's
-#          backend_conf.xml has MI2S-LPAIF-RX-SECONDARY at 48 kHz, 2 ch,
-#          32-bit and loads tfa98xx.cnt with speaker protection and I/V
-#          feedback; this topology deliberately follows the mainline 16-bit
-#          path instead. With no speaker protection the stream gain is
-#          capped at 4096 (-6 dB), as in Nothing-Phone-2's TFA9873 topology.
-#          Which secondary MI2S data line reaches the amplifiers is not
-#          confirmed (SD0 gpio122 inferred, SD1 gpio124 used by dodge/erhai
-#          references): default SD1, override with
-#          -D SPEAKER_SD_LINE=SD_LINE_IDX_I2S_SD0.
+#          are driven by sound/soc/codecs/tfa987x.c with the stock
+#          tfa98xx.cnt container: 48 kHz, 2 x 32-bit TDM slots, stock boost
+#          and speaker/speakerR profile values. The stream stays S16_LE and
+#          the device MFC converts it to the 32-bit I2S slots, as in
+#          Motorola-Edge70.m4. Stock's backend_conf.xml also has
+#          MI2S-LPAIF-RX-SECONDARY at 48 kHz, 2 ch, 32-bit. Speaker
+#          protection still lives on the stock ADSP graph and is not
+#          present here, so the stream gain stays capped at 4096 (-6 dB),
+#          as in Nothing-Phone-2's TFA9873 topology. Which secondary MI2S
+#          data line reaches the amplifiers is not confirmed (SD0 gpio122
+#          inferred, SD1 gpio124 used by dodge/erhai references): default
+#          SD1, override with -D SPEAKER_SD_LINE=SD_LINE_IDX_I2S_SD0.
 #   hw,1 = MultiMedia2 playback (stereo, 48 kHz) -> RX_CODEC_DMA_RX_0, the
 #          WCD939x HPH outputs on the USB-C headset (DTS "WCD Playback").
 #          Stream gain is capped at 8192 (0 dB), as on the Pad 3.
@@ -62,10 +62,11 @@ dnl
 dnl ---- device back ends ------------------------------------------------
 dnl
 dnl Speakers: Secondary MI2S, LPAIF type, interface I2S_SECONDARY, stereo
-dnl S16_LE at 48 kHz. The display name "Secondary" makes the endpoint
-dnl stream_name "Secondary MI2S Playback", matching q6apmbedai's DAI.
-DEVICE_SG_ADD(audioreach/subgraph-device-i2s-playback.m4, `Secondary', SECONDARY_MI2S_RX,
-	`S16_LE', 48000, 48000, 2, 2,
+dnl S32_LE at 48 kHz with the MFC converting the S16_LE stream, as stock's
+dnl 32-bit MI2S-LPAIF-RX-SECONDARY. The display name "Secondary" makes the
+dnl endpoint stream_name "Secondary MI2S Playback", matching q6apmbedai's DAI.
+DEVICE_SG_ADD(audioreach/subgraph-device-i2s-mfc-playback.m4, `Secondary', SECONDARY_MI2S_RX,
+	`S32_LE', 48000, 48000, 2, 2,
 	LPAIF_INTF_TYPE_LPAIF, I2S_INTF_TYPE_SECONDARY, SPEAKER_SD_LINE, DATA_FORMAT_FIXED_POINT,
 	0x00004006, 0x00004006, 0x00006060, `SECONDARY_MI2S_RX')
 dnl Headphones: WCD939x HPH over RX_CODEC_DMA_RX_0.
