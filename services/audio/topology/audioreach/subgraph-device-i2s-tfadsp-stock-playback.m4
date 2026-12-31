@@ -12,7 +12,8 @@ dnl back on the other I2S data line; the sense module and the TFADSP TX module
 dnl feed the TFADSP RX module over its control link. SENSE is a module built
 dnl into the stock ADSP firmware (no AMDB registration) whose calibration is
 dnl passed as its widget configuration. SAL is the stock limiter module; the
-dnl kernel sets its runtime output width and enables its limiter.
+dnl kernel sets its runtime output width and enables its limiter, and its
+dnl remaining ACDB parameters are passed as widget configuration.
 dnl
 dnl The phone's topology defines, before DEVICE_SG_ADD:
 dnl   TFADSP_RX_ID, TFADSP_TX_ID, TFADSP_POST_ID, TFADSP_SENSE_ID
@@ -21,7 +22,8 @@ dnl   TFADSP_SAL_ID, TFADSP_SAL_IID
 dnl   TFADSP_LINK_IID, TFADSP_LINK_INTENT
 dnl   TFADSP_SENSE_SD_LINE
 dnl   TFADSP_RX_AMDB, TFADSP_TX_AMDB, TFADSP_POST_AMDB
-dnl   TFADSP_RX_CFG, TFADSP_TX_CFG, TFADSP_POST_CFG, TFADSP_SENSE_CFG
+dnl   TFADSP_RX_CFG, TFADSP_TX_CFG, TFADSP_POST_CFG, TFADSP_SENSE_CFG,
+dnl   TFADSP_SAL_CFG (without the output-width parameter the kernel sets)
 dnl       the module configurations (services/audio/voicegen/acdbcal.py
 dnl       makes them from the stock ACDB)
 dnl It adds the RX module's parameter control, "TFA DSP RX Params"
@@ -85,8 +87,8 @@ AR_CONTAINER(CONTAINER_INDEX, CONT_IID_START, CONT_CAP, CONT_STACK_SIZE, CONT_PO
 
 AR_MODULE_LOG(1, SG_INDEX, CONTAINER_INDEX, LOG_MODULE_IID, 1, 1, 1, 2, 0x00001586, 0x00000d00, 0, MFC_MODULE_IID)
 AR_MODULE_MFC(MOD_INDEX, SG_INDEX, CONTAINER_INDEX, MFC_MODULE_IID, 1, 1, 1, 2, SAL_MODULE_IID)
-AR_MODULE_GENERIC(MOD_INDEX, sal, SG_INDEX, CONTAINER_INDEX,
-	TFADSP_SAL_ID, SAL_MODULE_IID, 22, 1, 1, 2, TFADSP_RX_IID)
+AR_MODULE_GENERIC_CFG(MOD_INDEX, sal, SG_INDEX, CONTAINER_INDEX,
+	TFADSP_SAL_ID, SAL_MODULE_IID, 22, 1, 1, 2, TFADSP_RX_IID, TFADSP_SAL_CFG)
 
 SectionVendorTuples."NAME_PREFIX.tfadsp_rx1_tuples" {
         tokens "audioreach_tokens"
