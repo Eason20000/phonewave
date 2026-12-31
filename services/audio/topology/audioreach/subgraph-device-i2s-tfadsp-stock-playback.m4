@@ -4,7 +4,7 @@ dnl ADSP, in the stock OPLUS AudioReach chain:
 dnl
 dnl   Mixer -> [LOG] -> [MFC] -> [SAL] -> [TFADSP_RX] -> [NLC] -> [I2S_SINK]
 dnl                                           ^ control link
-dnl        [I2S_SOURCE] -> [LOG] -> [SENSE] -> [TFADSP_TX]
+dnl        [I2S_SOURCE] -> [TFADSP_TX]
 dnl
 dnl The playback chain and the sense path are two sub-graphs in the same
 dnl playback backend graph. The amplifiers send their current/voltage sense
@@ -65,8 +65,8 @@ define(`LOG_MODULE_IID', eval(MOD_IID_START)) dnl
 define(`MFC_MODULE_IID', eval(MOD_IID_START + 1)) dnl
 define(`SAL_MODULE_IID', TFADSP_SAL_IID) dnl
 define(`I2S_MODULE_IID', eval(MOD_IID_START + 2)) dnl
-define(`LOG_TX_MODULE_IID', eval(MOD_IID_START + 3)) dnl
-define(`I2S_TX_MODULE_IID', eval(MOD_IID_START + 4)) dnl
+define(`I2S_TX_MODULE_IID', eval(MOD_IID_START + 3)) dnl
+ifdef(`TFADSP_SENSE_SG_OFFSET', , `define(`TFADSP_SENSE_SG_OFFSET', `4')')dnl
 define(`SG_INDEX', 1) dnl
 define(`CONTAINER_INDEX', 1) dnl
 define(`MOD_INDEX', 1) dnl
@@ -86,8 +86,8 @@ AR_CONTAINER(CONTAINER_INDEX, CONT_IID_START, CONT_CAP, CONT_STACK_SIZE, CONT_PO
 
 AR_MODULE_LOG(1, SG_INDEX, CONTAINER_INDEX, LOG_MODULE_IID, 1, 1, 1, 2, 0x00001586, 0x00000d00, 0, MFC_MODULE_IID)
 AR_MODULE_MFC(MOD_INDEX, SG_INDEX, CONTAINER_INDEX, MFC_MODULE_IID, 1, 1, 1, 2, SAL_MODULE_IID)
-AR_MODULE_GENERIC_CFG(MOD_INDEX, sal, SG_INDEX, CONTAINER_INDEX,
-	TFADSP_SAL_ID, SAL_MODULE_IID, 22, 1, 1, 2, TFADSP_RX_IID, TFADSP_SAL_CFG)
+AR_MODULE_GENERIC(MOD_INDEX, sal, SG_INDEX, CONTAINER_INDEX,
+	TFADSP_SAL_ID, SAL_MODULE_IID, 22, 1, 1, 2, TFADSP_RX_IID)
 
 SectionVendorTuples."NAME_PREFIX.tfadsp_rx1_tuples" {
         tokens "audioreach_tokens"
@@ -236,8 +236,8 @@ SectionControlBytes."TFA DSP RX Params" {
 }
 
 dnl The sense path: its own sub-graph and container in the same graph.
-AR_SUBGRAPH(2, DEVICE_DAI_ID, eval(SG_IID_START + 2), DEVICE_PERF_MODE, APM_SUB_GRAPH_DIRECTION_TX, APM_SUB_GRAPH_SID_AUDIO_RECORD)
-AR_CONTAINER(2, eval(CONT_IID_START + 2), CONT_CAP, CONT_STACK_SIZE, APM_CONT_GRAPH_POS_GLOBAL_DEV, DEVICE_DOMAIN_ID)
+AR_SUBGRAPH(2, DEVICE_DAI_ID, eval(SG_IID_START + TFADSP_SENSE_SG_OFFSET), DEVICE_PERF_MODE, APM_SUB_GRAPH_DIRECTION_TX, APM_SUB_GRAPH_SID_AUDIO_RECORD)
+AR_CONTAINER(2, eval(CONT_IID_START + TFADSP_SENSE_SG_OFFSET), CONT_CAP, CONT_STACK_SIZE, APM_CONT_GRAPH_POS_GLOBAL_DEV, DEVICE_DOMAIN_ID)
 
 dnl The I2S source is no capture endpoint of its own: a buffer widget the
 dnl playback graph carries.
@@ -252,7 +252,7 @@ SectionVendorTuples."NAME_PREFIX.i2s_tx1_tuples" {
                 AR_TKN_U32_MODULE_SRC_OP_PORT_ID "1"
                 AR_TKN_U32_MODULE_DST_IN_PORT_ID "2"
                 AR_TKN_U32_MODULE_SRC_INSTANCE_ID STR(I2S_TX_MODULE_IID)
-                AR_TKN_U32_MODULE_DST_INSTANCE_ID STR(LOG_TX_MODULE_IID)
+                AR_TKN_U32_MODULE_DST_INSTANCE_ID STR(TFADSP_TX_IID)
                 AR_TKN_U32_MODULE_HW_IF_TYPE STR(DEVICE_INTF_TYPE)
                 AR_TKN_U32_MODULE_HW_IF_IDX STR(DEVICE_INTF_INDEX)
                 AR_TKN_U32_MODULE_FMT_DATA STR(DEVICE_DATA_FORMAT)
@@ -276,9 +276,6 @@ SectionWidget."NAME_PREFIX.i2s_tx1" {
         ]
 }
 
-AR_MODULE_LOG(2, 2, 2, LOG_TX_MODULE_IID, 1, 1, 1, 2, 0x00001586, 0x00000e07, 0, TFADSP_SENSE_IID)
-AR_MODULE_GENERIC_CFG(MOD_INDEX, tfadsp_sense, 2, 2,
-	TFADSP_SENSE_ID, TFADSP_SENSE_IID, 1, 1, 1, 2, TFADSP_TX_IID, TFADSP_SENSE_CFG)
 
 SectionVendorTuples."NAME_PREFIX.tfadsp_tx1_tuples" {
         tokens "audioreach_tokens"
@@ -328,8 +325,6 @@ SectionGraph."NAME_PREFIX.1 MIXER_PREFIX Graph" {
                 "NAME_PREFIX.tfadsp_post1, , NAME_PREFIX.tfadsp_rx1"
                 "NAME_PREFIX.i2s_rx1, , NAME_PREFIX.tfadsp_post1"
                 "DEVICE_NAME MI2S Playback, , NAME_PREFIX.i2s_rx1"
-                "NAME_PREFIX.tfadsp_tx1, , NAME_PREFIX.tfadsp_sense1"
-                "NAME_PREFIX.tfadsp_sense1, , NAME_PREFIX.logger2"
-                "NAME_PREFIX.logger2, , NAME_PREFIX.i2s_tx1"
+                "NAME_PREFIX.tfadsp_tx1, , NAME_PREFIX.i2s_tx1"
         ]
 }
