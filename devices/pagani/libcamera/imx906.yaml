@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: CC0-1.0
+# pagani main camera (IMX906) softisp tuning — draft, device-verification pending.
+# Based on libcamera uncalibrated.yaml with measured black level.
+# blackLevel: 4096 (16-bit) == 64 DN @10-bit, measured on-device 2027-01-01.
+# CCM intentionally disabled until ColorChecker calibration.
+# AWB gains curve intentionally absent: grey AWB does not use it at steady
+# state (see pagani-flake docs/knowledge/camera-references.md).
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Adjust:
+  - Agc:
+...
