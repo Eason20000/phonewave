@@ -103,12 +103,15 @@ pub fn parse_serving(msg: &Message) -> Result<Serving, Error> {
         Some(&[r]) if r <= 1 => Some(r == 0),
         _ => None,
     };
+    // Serving System's PLMN name field is not self-describing: on this
+    // modem it carries UCS-2 bytes that from_utf8_lossy turns into
+    // replacement characters (e.g. China Telecom). Take only the numbers
+    // here; the name comes from GET_PLMN_NAME, whose encoding byte says
+    // how to decode it, in serving() below.
     let plmn = msg.tlv(0x12).and_then(|p| {
         let mcc = u16::from_le_bytes([*p.first()?, *p.get(1)?]);
         let mnc = u16::from_le_bytes([*p.get(2)?, *p.get(3)?]);
-        let len = *p.get(4)? as usize;
-        let name = String::from_utf8_lossy(p.get(5..5 + len)?).into_owned();
-        Some((mcc, mnc, name))
+        Some((mcc, mnc, String::new()))
     });
     Ok(Serving {
         registration: v[0],
@@ -121,7 +124,12 @@ pub fn parse_serving(msg: &Message) -> Result<Serving, Error> {
 
 /// The first subscription's, whichever one `nas` is bound to.
 pub async fn serving(nas: &Client) -> Result<Serving, Error> {
-    parse_serving(&nas.call(Message::request(SERVING_SYSTEM), TIMEOUT).await?)
+    let mut serving = parse_serving(&nas.call(Message::request(SERVING_SYSTEM), TIMEOUT).await?)?;
+    // A name is worth no error: the numbers stay.
+    if let Some((mcc, mnc, name)) = &mut serving.plmn {
+        *name = plmn_name(nas, *mcc, *mnc).await.unwrap_or_default();
+    }
+    Ok(serving)
 }
 
 /// The same from System Info, without the network's name.
@@ -612,7 +620,7 @@ mod tests {
         assert!(s.registered() && s.packet_attached());
         assert_eq!(s.technology(), Technology::G4);
         assert_eq!(s.roaming, Some(false));
-        assert_eq!(s.plmn, Some((222, 50, "iliad".into())));
+        assert_eq!(s.plmn, Some((222, 50, String::new())));
     }
 
     #[test]
